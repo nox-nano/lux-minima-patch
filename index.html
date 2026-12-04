@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>lux minima</title>
+  </head>
+  <body>
+    <main id="app">
+      <section id="nox">
+        <div id="host"><div id="stage"><canvas id="grid"></canvas><canvas id="marks"></canvas></div></div>
+        <canvas id="strip"></canvas>
+      </section>
+      <aside>
+        <figure><figcaption>lux <span id="chord"></span></figcaption><canvas id="scope"></canvas></figure>
+        <figure>
+          <figcaption>source <a id="open">open</a> <a id="cam">cam</a> <a id="stop">stop</a></figcaption>
+          <canvas id="picture"></canvas>
+        </figure>
+        <figure><figcaption>vox <span id="rec">&bull;</span></figcaption><canvas id="voices"></canvas></figure>
+      </aside>
+      <div id="knobs"><div class="line"></div><div class="line"></div></div>
+      <footer>
+        <div id="status"></div>
+        <div id="commander"><span>&gt;</span><input spellcheck="false" autocomplete="off" /></div>
+      </footer>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

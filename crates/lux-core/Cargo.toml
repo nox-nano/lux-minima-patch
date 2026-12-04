@@ -1,0 +1,8 @@
+[package]
+name = "lux-core"
+version = "0.1.0"
+edition = "2021"
+description = "Nox automaton, Lux coherence field and Vox synth. No UI and no audio device, so it can be tested and rendered offline."
+
+[dependencies]
+hound = "3.5"
