@@ -17,6 +17,23 @@ const SUB: usize = 4;
 const FPS: u32 = 12;
 const IMAGES: &[&str] = &["png", "jpg", "jpeg", "webp", "bmp", "gif", "tif", "tiff"];
 
+/// The ffmpeg bundled beside the app's executable comes first. Without one,
+/// an app opened from the Finder gets a bare PATH without Homebrew, so look
+/// where Homebrew and MacPorts put ffmpeg before falling back to PATH.
+fn ffmpeg() -> std::path::PathBuf {
+    let bundled = std::env::current_exe().ok().and_then(|e| Some(e.parent()?.join("ffmpeg")));
+    if let Some(p) = bundled.filter(|p| p.is_file()) {
+        return p;
+    }
+    const KNOWN: &[&str] = &["/opt/homebrew/bin/ffmpeg", "/usr/local/bin/ffmpeg", "/opt/local/bin/ffmpeg"];
+    if cfg!(target_os = "macos") {
+        if let Some(p) = KNOWN.iter().find(|p| Path::new(p).exists()) {
+            return p.into();
+        }
+    }
+    "ffmpeg".into()
+}
+
 #[derive(Clone)]
 pub enum Input {
     File(String),
@@ -61,6 +78,8 @@ fn args(input: &Input, w: usize, h: usize) -> Vec<String> {
     let mut add = |items: &[&str]| a.extend(items.iter().map(|s| s.to_string()));
     let moving = format!("{cover},fps={FPS}");
     match input {
+        // AVFoundation refuses its default rate on most Macs, so ask for 30.
+        Input::Camera if cfg!(target_os = "macos") => add(&["-f", "avfoundation", "-framerate", "30", "-i", "0:none", "-vf", &moving]),
         Input::Camera => add(&["-f", "v4l2", "-i", "/dev/video0", "-vf", &moving]),
         Input::File(path) => {
             let ext = Path::new(path).extension().and_then(|e| e.to_str()).unwrap_or("").to_lowercase();
@@ -118,7 +137,7 @@ impl Source {
     fn spawn(&self, input: Input, w: usize, h: usize) -> Result<std::sync::mpsc::Receiver<Result<(), String>>, String> {
         self.halt();
         let id = self.generation.load(Ordering::SeqCst);
-        let mut child = Process::new("ffmpeg")
+        let mut child = Process::new(ffmpeg())
             .args(args(&input, w, h))
             .stdin(Stdio::null())
             .stdout(Stdio::piped())

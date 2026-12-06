@@ -60,3 +60,11 @@ footer { grid-area: foot; min-width: 0; }
 #commander { display: flex; gap: 6px; height: 15px; margin-top: 4px; visibility: hidden; }
 #commander.open { visibility: visible; color: var(--b_inv); }
 #commander input { flex: 1; background: none; border: 0; outline: 0; color: var(--f_high); font: inherit; caret-color: var(--b_inv); }
+
+/* The browser build: nox and lux only, with MIDI ports where vox was. */
+.web #knobs .line:first-child, .web #strip, .web #vox-figure { display: none; }
+#midi label { display: flex; justify-content: space-between; align-items: center; height: 20px; }
+#midi label span { color: var(--f_low); }
+#midi select { width: 150px; background: var(--background); color: var(--f_high); border: 0; border-bottom: 1px solid var(--b_low); font: inherit; outline: 0; cursor: pointer; }
+#midi select:focus { border-bottom-color: var(--b_med); }
+#midi p { color: var(--b_inv); margin-top: 4px; }

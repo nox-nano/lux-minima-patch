@@ -4,8 +4,11 @@
   "version": "0.1.0",
   "type": "module",
   "scripts": {
-    "dev": "vite",
-    "build": "tsc --noEmit && vite build",
+    "dev": "bun run build:wasm && vite",
+    "build": "bun run build:wasm && tsc --noEmit && vite build",
+    "build:wasm": "cargo build -p lux-web --release --target wasm32-unknown-unknown && cp target/wasm32-unknown-unknown/release/lux_web.wasm src/web/lux_web.wasm",
+    "dev:web": "bun run build:wasm && vite --mode web",
+    "build:web": "bun run build:wasm && tsc --noEmit && vite build --mode web",
     "tauri": "tauri"
   },
   "dependencies": {

@@ -18,6 +18,12 @@ fn parse(bytes: &[u8]) -> Option<Msg> {
     (0x80..0xF0).contains(&status).then(|| [status, bytes.get(1).copied().unwrap_or(0), bytes.get(2).copied().unwrap_or(0)])
 }
 
+/// The bytes to send: program change and channel pressure are two long, and
+/// CoreMIDI would pass a third on as a stray.
+fn wire(msg: &Msg) -> &[u8] {
+    &msg[..if matches!(msg[0] & 0xF0, 0xC0 | 0xD0) { 2 } else { 3 }]
+}
+
 #[cfg(unix)]
 mod ports {
     use super::*;
@@ -69,7 +75,7 @@ mod ports {
                         Out::Lux => lux.as_mut(),
                     };
                     if let Some(c) = conn {
-                        let _ = c.send(&msg);
+                        let _ = c.send(wire(&msg));
                     }
                 }
                 if idle {
@@ -107,10 +113,16 @@ mod tests {
         assert_eq!(parse(&[]), None);
     }
 
+    #[test]
+    fn short_messages_go_out_short() {
+        assert_eq!(wire(&[0x90, 60, 100]), [0x90, 60, 100]);
+        assert_eq!(wire(&[0xD0, 90, 0]), [0xD0, 90]);
+    }
+
     /// Goes through the real MIDI system, so it passes trivially on a machine without one.
     #[test]
     fn the_ports_carry_messages_both_ways() {
-        if !std::path::Path::new("/dev/snd/seq").exists() {
+        if cfg!(target_os = "linux") && !std::path::Path::new("/dev/snd/seq").exists() {
             eprintln!("no ALSA sequencer here, skipping");
             return;
         }

@@ -1,11 +1,11 @@
 import '@fontsource/jetbrains-mono/500.css'
 import './style.css'
-import { getCurrentWebview } from '@tauri-apps/api/webview'
-import { open as chooseFile } from '@tauri-apps/plugin-dialog'
-import { api, type Frame, type ParamDef } from './bridge'
+import { api, type Frame, type Opened, type ParamDef } from './bridge'
 import { LuxView } from './lux'
 import { NoxView } from './nox'
 import { Panel, Picture, Strip, VoiceList } from './vox'
+import { midi } from './web/api'
+import { webLayout } from './web/layout'
 
 const $ = <T extends HTMLElement>(s: string) => document.querySelector(s) as T
 const GLYPHS = /^[.#?:@1-9a-zA-Z]$/
@@ -23,13 +23,17 @@ async function main() {
   const strip = new Strip($<HTMLCanvasElement>('#strip'), index, knobs)
   const voices = new VoiceList($<HTMLCanvasElement>('#voices'))
   const picture = new Picture($<HTMLCanvasElement>('#picture'))
+  const web = import.meta.env.MODE === 'web'
+  if (web) webLayout(knobs, midi)
 
   let frame: Frame | undefined
   let pending: Int16Array[] = []
   let pictureDirty = false
   let hover: [number, number] | undefined
   let hadMedia = false
-  let message = 'type 0-8 to draw, or drop a picture. esc gives the arrows to the knobs. tab for commands.'
+  let message = web
+    ? 'type 0-8 to draw, or drop a picture. space plays. pick midi ports on the right. tab for commands.'
+    : 'type 0-8 to draw, or drop a picture. esc gives the arrows to the knobs. tab for commands.'
 
   await api.subscribe(defs.length, (f) => {
     frame = f
@@ -88,19 +92,15 @@ async function main() {
   }
   requestAnimationFrame(loop)
 
-  const openFile = (path: string) => { say(`reading ${path.split('/').pop()}`); api.openSource(path).catch(fail) }
-  const pick = async () => {
-    const path = await chooseFile({ multiple: false, filters: [{ name: 'Image or video', extensions: ['png', 'jpg', 'jpeg', 'webp', 'bmp', 'gif', 'tif', 'tiff', 'mp4', 'mkv', 'webm', 'mov', 'avi'] }] })
-    if (typeof path === 'string') openFile(path)
-  }
+  const reading = (o: Opened) => { say(`reading ${o.name}`); o.reading.catch(fail) }
+  const openFile = (path: string) => reading({ name: path.split('/').pop() ?? path, reading: api.openSource(path) })
+  const pick = async () => { const o = await api.chooseSource(); if (o) reading(o) }
   const camera = () => api.openCamera().then(() => say('reading camera'), fail)
   const stop = () => { api.stopSource(); say('back to the grid') }
   $('#open').addEventListener('click', pick)
   $('#cam').addEventListener('click', camera)
   $('#stop').addEventListener('click', stop)
-  getCurrentWebview().onDragDropEvent((e) => {
-    if (e.payload.type === 'drop' && e.payload.paths[0]) openFile(e.payload.paths[0])
-  })
+  api.onDropSource(reading)
 
   // Writing to the grid (whenever no source is open).
   const each = (fn: (x: number, y: number) => [number, number, number] | null) => {
@@ -148,7 +148,7 @@ async function main() {
       else if (k === 'clear') api.clear()
       else if (k === 'rec') setRec(!frame?.recording)
       else if (k === 'panic') api.panic()
-      else if (k === 'midi') say('ports: lux-minima nox out, lux in, lux out, vox in. >lux and >vox are the cables inside')
+      else if (k === 'midi') say(web ? 'choose ports on the right: nox out and lux out go to Ableton through an IAC bus, lux in plays lux from it' : 'ports: lux-minima nox out, lux in, lux out, vox in. >lux and >vox are the cables inside')
       else if (k === 'size') { const [w, h] = v.split('x').map(Number); api.resize(w, h) }
       else say(`unknown: ${part}`)
     }

@@ -148,6 +148,16 @@ export class Panel {
 
   step(dir: number, fine: boolean) { this.controls[this.selected].step(dir, fine) }
 
+  /** Takes controls out of the panel and out of the arrow keys' reach. The web build drops vox's. */
+  hide(gone: (d: ParamDef) => boolean) {
+    this.order = this.order.filter((i) => {
+      const keep = !gone(this.controls[i].d)
+      if (!keep) this.controls[i].el.style.display = 'none'
+      return keep
+    })
+    if (gone(this.controls[this.selected].d)) this.select(this.order[0])
+  }
+
   sync(f: Frame) {
     f.values.forEach((v, i) => this.controls[i]?.update(v))
     this.field.sync(f, f.values[this.at('span')], f.values[this.at('k')], f.values[this.at('eps')])

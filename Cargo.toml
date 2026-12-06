@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["crates/lux-core", "src-tauri"]
+members = ["crates/lux-core", "crates/lux-web", "src-tauri"]
 
 [profile.dev]
 opt-level = 2

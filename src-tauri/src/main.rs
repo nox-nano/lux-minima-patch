@@ -145,7 +145,7 @@ fn open_source(path: String, app: State<'_, App>) -> Result<(), String> {
 
 #[tauri::command(async)]
 fn open_camera(app: State<'_, App>) -> Result<(), String> {
-    if !std::path::Path::new("/dev/video0").exists() {
+    if cfg!(target_os = "linux") && !std::path::Path::new("/dev/video0").exists() {
         return Err("no camera found at /dev/video0".into());
     }
     let (w, h) = app.size();

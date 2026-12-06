@@ -1,0 +1,10 @@
+target
+node_modules
+dist
+dist-web
+src/web/lux_web.wasm
+src-tauri/binaries
+src-tauri/gen/schemas
+.git
+*.wav
+.DS_Store

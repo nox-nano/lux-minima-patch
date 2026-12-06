@@ -5,16 +5,34 @@ Tauri v2, bun, TypeScript and Rust. The style follows [Orca](https://github.com/
 
 ```
 sudo pacman -Syu webkit2gtk-4.1     # Linux only
+brew install rustup nasm            # macOS only, then: rustup default stable
+rustup target add wasm32-unknown-unknown
 bun install
+./scripts/build-ffmpeg.sh           # macOS only, once: the ffmpeg bundled in the app
 bun tauri dev
 ```
+
+`bun tauri build` makes a macOS app and disk image. It is ad-hoc signed and not notarized, so the first launch on another Mac needs right-click → Open. It carries an LGPL build of [FFmpeg](https://ffmpeg.org) 9.1, built by `scripts/build-ffmpeg.sh` from the unmodified source at https://ffmpeg.org/releases/ffmpeg-9.1.tar.xz.
+
+## In a browser
+
+The web build is nox and lux only, playing other software over Web MIDI: Ableton, Max for Live, or anything with a MIDI input. It runs the same Rust core, compiled to WebAssembly, in two workers: a clock that runs the engine slightly ahead and stamps every message with its time, and a builder for the chord maps. The camera, images and video come through the browser. It needs Web MIDI, so Chrome, Brave or Edge, and https or localhost.
+
+```
+bun run dev:web                     # http://localhost:1420
+bun run build:web                   # static files in dist-web/
+```
+
+On a Mac, enable the IAC Driver in Audio MIDI Setup, choose its bus as nox out and lux out in the page, and take it as a MIDI input on a track in Ableton. Choosing a bus as lux in lets a track play lux. A browser can't open its own ports, so these choices replace the desktop app's virtual ports. Patches are kept in the browser.
+
+`Dockerfile` builds the web version and serves it with nginx on port 80, for Dokploy or any Docker host. Put it behind HTTPS.
 
 If the window comes up blank (seen on some NVIDIA setups), start it with `WEBKIT_DISABLE_DMABUF_RENDERER=1 bun tauri dev`. It works, but costs more CPU.
 
 Tests and offline rendering need no window:
 
 ```
-cargo test -p lux-core
+cargo test -p lux-core -p lux-web
 cargo run -p lux-core --release --example render -- minima 60 out.wav
 ```
 

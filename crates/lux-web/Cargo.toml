@@ -1,0 +1,11 @@
+[package]
+name = "lux-web"
+version = "0.1.0"
+edition = "2021"
+description = "lux-core for the browser: a plain C ABI over WebAssembly, no bindings generator."
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+lux-core = { path = "../lux-core" }

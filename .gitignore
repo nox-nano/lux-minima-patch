@@ -3,3 +3,7 @@ dist/
 target/
 *.wav
 src-tauri/gen/schemas/
+src-tauri/binaries/
+dist-web/
+src/web/lux_web.wasm
+.DS_Store
