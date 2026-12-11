@@ -4,7 +4,7 @@ import { api, type Frame, type Opened, type ParamDef } from './bridge'
 import { LuxView } from './lux'
 import { NoxView } from './nox'
 import { Panel, Picture, Strip, VoiceList } from './vox'
-import { midi } from './web/api'
+import { midi, motion } from './web/api'
 import { type WebUi, webLayout } from './web/layout'
 
 const $ = <T extends HTMLElement>(s: string) => document.querySelector(s) as T
@@ -199,6 +199,7 @@ async function main() {
       return
     }
     if (e.key === 'Tab') { e.preventDefault(); openPrompt() }
+    else if (e.key === ' ' && e.shiftKey && web) { e.preventDefault(); motion.toggle() }
     else if (e.key === ' ') { e.preventDefault(); api.play(!f.playing) }
     else if (e.key === 'Escape') { if (ui?.closeTop()) return; if (!f.media) { nox.cursor = !nox.cursor; nox.sw = nox.sh = 0; say(nox.cursor ? 'arrows move the cursor' : 'arrows turn knobs') } }
     else if (e.key === '>') api.setParam(index.bpm, val('bpm') + 1)

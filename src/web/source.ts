@@ -15,6 +15,8 @@ type Media =
 export class Source {
   private media?: Media
   private timer?: number
+  /** A video or camera held on its picture while the sequencer runs on. */
+  private held = false
   private canvas = document.createElement('canvas')
   private g = this.canvas.getContext('2d', { willReadFrequently: true })!
 
@@ -97,11 +99,37 @@ export class Source {
     this.media = m
     this.sourceOn(true)
     this.grab()
-    if (m.kind === 'video') this.timer = window.setInterval(() => this.grab(), 1000 / FPS)
+    this.run()
+  }
+
+  private run() {
+    window.clearInterval(this.timer)
+    if (this.media?.kind === 'video') this.timer = window.setInterval(() => this.grab(), 1000 / FPS)
+  }
+
+  /** 'none' for no source or a still image, else whether the picture moves. */
+  get motion(): 'none' | 'playing' | 'held' {
+    if (this.media?.kind !== 'video') return 'none'
+    return this.held ? 'held' : 'playing'
+  }
+
+  /** Holds a video (or the camera) on its current picture, or lets it move again. The grid keeps playing either way. */
+  toggleMotion() {
+    const m = this.media
+    if (m?.kind !== 'video') return
+    this.held = !this.held
+    if (this.held) {
+      window.clearInterval(this.timer)
+      if (!m.stream) m.el.pause()
+    } else {
+      if (!m.stream) m.el.play().catch(() => {})
+      this.run()
+    }
   }
 
   private halt() {
     window.clearInterval(this.timer)
+    this.held = false
     const m = this.media
     this.media = undefined
     if (!m) return

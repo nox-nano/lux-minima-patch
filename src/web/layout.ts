@@ -5,6 +5,7 @@
 import { api, type Frame, type ParamDef } from '../bridge'
 import type { Panel } from '../vox'
 import { Colours } from './colours'
+import { motion } from './api'
 import { type Midi, ROLES } from './midi'
 import { Keyboard } from './range'
 import { Windows } from './windows'
@@ -14,6 +15,7 @@ const VOX_ONLY = ['dry', 'wid', '>vox']
 
 const KEYS = [
   ['space', 'play, pause'],
+  ['shift+space', 'hold or run the video or camera, the grid plays on'],
   ['0-7', 'draw a colour (no source)'],
   ['8', 'draw a drum'],
   ['. backspace', 'erase'],
@@ -70,7 +72,9 @@ export function webLayout(knobs: Panel, midi: Midi, defs: ParamDef[], hint: (s: 
   play.className = 'play'
   const click = (sel: string) => () => document.querySelector<HTMLElement>(sel)?.click()
   const transport = div('group-bar', play, control('bpm'))
-  const sources = div('group-bar', button('open', 'open a picture or video (or drop one on the window)', click('#open')), button('cam', 'read the camera', click('#cam')), button('stop', 'close the source and go back to drawing', click('#stop')))
+  const video = button('pause video', 'hold the video or camera on its picture; the grid keeps playing (shift+space)', () => motion.toggle())
+  video.className = 'video'
+  const sources = div('group-bar', video, button('open', 'open a picture or video (or drop one on the window)', click('#open')), button('cam', 'read the camera', click('#cam')), button('stop', 'close the source and go back to drawing', click('#stop')))
   const tabs = div('group-bar tabs')
   bar.append(transport, sources, tabs)
   app.prepend(bar)
@@ -169,10 +173,15 @@ export function webLayout(knobs: Panel, midi: Midi, defs: ParamDef[], hint: (s: 
       playing = f.playing
       const word = f.playing ? 'pause' : 'play'
       if (play.textContent !== word) play.textContent = word
+      const m = motion.get()
+      video.style.display = m === 'none' ? 'none' : ''
+      const vword = m === 'held' ? 'play video' : 'pause video'
+      if (video.textContent !== vword) video.textContent = vword
+      video.classList.toggle('on', m === 'held')
       if (windows.isOpen('colours')) colours.sync(f, hover, val(f, 'grey.s'))
       if (windows.isOpen('range')) keyboard.sync(f, val(f, 'base'), Math.round(val(f, 'scale')), Math.round(val(f, 'octs')), now)
     },
     open: (name) => windows.open(name),
-    closeTop: () => windows.closeTop(),
+    closeTop: () => colours.closePicker() || windows.closeTop(),
   }
 }

@@ -4,6 +4,7 @@
 import { api, type Frame } from '../bridge'
 import { C, CHANNELS, fit } from '../theme'
 import { HUES } from '../vox'
+import { Picker } from './picker'
 
 /** Settings in the order of the ranges: red, orange, ... violet. */
 const STARTS = HUES.slice(0, 7).map((h) => `${h}.h`)
@@ -68,7 +69,8 @@ export class Colours {
   private marker = -1
   private painted = ''
   private dragging = -1
-  private rows: { from: HTMLElement; select: HTMLSelectElement; swatch: HTMLInputElement }[] = []
+  private rows: { from: HTMLElement; select: HTMLSelectElement; swatch: HTMLElement }[] = []
+  private picker = new Picker()
 
   constructor(index: Record<string, number>, grey: HTMLElement, private hint: (s: string) => void, private repaint: () => void) {
     this.el.className = 'colours'
@@ -101,14 +103,19 @@ export class Colours {
     HUES.forEach((name, c) => {
       const row = document.createElement('div')
       row.className = 'range-row'
-      const swatch = document.createElement('input')
-      swatch.type = 'color'
-      swatch.title = `how ${name} is drawn on the grid`
-      swatch.addEventListener('input', () => {
-        localStorage.setItem(COLOUR_KEY + c, swatch.value)
-        setLook(c, swatch.value)
-        this.painted = ''
-        this.repaint()
+      const swatch = document.createElement('a')
+      swatch.className = 'swatch'
+      swatch.title = `how ${name} is drawn on the grid: click to pick it from the source`
+      swatch.addEventListener('click', () => {
+        if (this.picker.isOpen) { this.picker.close(); return }
+        this.picker.open(row, `${c} ${name}`, CHANNELS[c][2], this.starts, (hex) => {
+          if (hex) localStorage.setItem(COLOUR_KEY + c, hex)
+          else localStorage.removeItem(COLOUR_KEY + c)
+          setLook(c, hex)
+          this.syncSwatches()
+          this.painted = ''
+          this.repaint()
+        })
       })
       const label = document.createElement('span')
       label.className = 'name'
@@ -135,12 +142,19 @@ export class Colours {
     const note = document.createElement('p')
     note.className = 'note'
     note.textContent = 'drag a white mark to move where a range begins. above: the hues of the picture now open. amber: the cell under the cursor.'
-    this.el.append(this.canvas, presets, grey, list, note)
+    this.el.append(this.canvas, presets, grey, list, note, this.picker.el)
     this.listen()
   }
 
+  /** Esc closes the picker before the window. */
+  closePicker() {
+    if (!this.picker.isOpen) return false
+    this.picker.close()
+    return true
+  }
+
   private syncSwatches() {
-    this.rows.forEach((r, c) => { r.swatch.value = CHANNELS[c][2] })
+    this.rows.forEach((r, c) => { r.swatch.style.background = CHANNELS[c][2] })
   }
 
   private setStarts(s: number[]) {
@@ -243,6 +257,8 @@ export class Colours {
       if (s >= greySat) this.marker = h
     }
     this.media = f.media
+    this.picker.hover = hover
+    this.picker.sync(f, this.starts)
     this.paint()
   }
 

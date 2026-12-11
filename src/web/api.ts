@@ -49,6 +49,12 @@ function start() {
   return lux
 }
 
+/** The browser's own control of a moving source: hold it or let it run, without stopping the sequencer. */
+export const motion = {
+  get: () => source.motion,
+  toggle: () => source.toggleMotion(),
+}
+
 function readFile(file: File): Opened {
   return { name: file.name, reading: source.openFile(file) }
 }

@@ -27,9 +27,11 @@ On a Mac, enable the IAC Driver in Audio MIDI Setup, choose its bus as nox out a
 
 The page shows only a bar and the grid. Everything else is in windows opened from the bar (or by name in the commander, such as `colours`), which float over the grid and can be dragged anywhere; esc closes the top one.
 
-- **colours**: drag the white marks to move where each colour range begins on the hue circle (`red.h`, `orange.h` … `violet.h`, in degrees), and `grey` sets how pale a pixel must be to count as grey (`grey.s`). The hues of the open picture are drawn above, `fit` moves each boundary to the quietest hue near it, and `even` gives seven equal ranges. Each range has its MIDI channel and the colour it is drawn in on the grid.
+- **colours**: drag the white marks to move where each colour range begins on the hue circle (`red.h`, `orange.h` … `violet.h`, in degrees), and `grey` sets how pale a pixel must be to count as grey (`grey.s`). The hues of the open picture are drawn above, `fit` moves each boundary to the quietest hue near it, and `even` gives seven equal ranges. Each range has its MIDI channel and the colour it is drawn in on the grid: click its swatch to pick that colour from the source as nox sees it, or click a cell on the grid while the picker is open (with no source, it offers a palette).
 - **range**: a keyboard of the notes the rows play (click it to set `base`), `scale`, `octs` (octaves the rows fit into before wrapping back to the base, 0 never wraps), and `vmin` and `vmax`, the velocities of the dimmest and brightest cells. Note names follow Ableton: 60 is C3.
 - **source**, **lux**, **auto**, **midi** and **?** hold the rest.
+
+With a video or the camera open, `pause video` in the bar (or shift+space) holds the source on its picture while the grid plays on; space still pauses everything.
 
 The desktop app keeps the standard colour ranges, but reads `octs`, `vmin` and `vmax` from the commander and from patches.
 
