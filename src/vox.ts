@@ -148,6 +148,18 @@ export class Panel {
 
   step(dir: number, fine: boolean) { this.controls[this.selected].step(dir, fine) }
 
+  /** A control by its name, to place it somewhere else. */
+  control(name: string): Control | undefined { return this.controls[this.at(name)] }
+
+  /** The lux field with its two readouts. */
+  get fieldEl() { return this.field.el }
+
+  /** Makes a control for a setting the panel leaves out (the browser's colour and range settings). */
+  extra(name: string, make: Make = Slider) {
+    const i = this.at(name)
+    return this.controls[i] ?? this.add(i, make)
+  }
+
   /** Takes controls out of the panel and out of the arrow keys' reach. The web build drops vox's. */
   hide(gone: (d: ParamDef) => boolean) {
     this.order = this.order.filter((i) => {

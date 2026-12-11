@@ -33,6 +33,13 @@ async function start() {
   const rows = defs[ROWS].default
   const spec = { w: rows * 2, h: rows, span: defs[SPAN].default, k: defs[K].default, eps: defs[EPS].default }
 
+  // The last picture, read again when the colour ranges move: a still image
+  // is only sent once.
+  let picture: { rgba: Uint8Array; w: number; h: number } | undefined
+  const readPicture = () => {
+    if (picture && picture.w === spec.w && picture.h === spec.h) lux.with(picture.rgba, (p, n) => x.engine_picture(p, n, picture!.w, picture!.h))
+  }
+
   let maps: MessagePort | undefined
   let mapId = 0
   const requestMap = () => maps?.postMessage({ id: ++mapId, ...spec })
@@ -49,6 +56,7 @@ async function start() {
     x.engine_command(5, id, 0, 0, value)
     const v = clamp(id, value)
     if (id === ROWS) resize(v * 2, v)
+    else if (defs[id].group === 'hue') readPicture()
     else if (id === K || id === EPS || id === SPAN) {
       if (id === K) spec.k = v
       else if (id === EPS) spec.eps = v
@@ -73,9 +81,13 @@ async function start() {
       case 'panic': x.engine_command(7, 0, 0, 0, 0); break
       case 'resize': resize(Math.min(128, Math.max(4, m.w | 0)), Math.min(64, Math.max(4, m.h | 0))); break
       case 'midi': x.engine_midi(0, m.status, m.d1, m.d2); break
-      case 'source': if (m.on) x.engine_source_start(); else x.engine_source_stop(); break
+      case 'source':
+        if (m.on) x.engine_source_start()
+        else { x.engine_source_stop(); picture = undefined }
+        break
       case 'picture':
-        if (m.w === spec.w && m.h === spec.h) lux.with(new Uint8Array(m.rgba), (p, n) => x.engine_picture(p, n, m.w, m.h))
+        picture = { rgba: new Uint8Array(m.rgba), w: m.w, h: m.h }
+        readPicture()
         break
       case 'patch': {
         // Mirrors App::apply_patch: sizes and the map follow the parameters.

@@ -61,10 +61,51 @@ footer { grid-area: foot; min-width: 0; }
 #commander.open { visibility: visible; color: var(--b_inv); }
 #commander input { flex: 1; background: none; border: 0; outline: 0; color: var(--f_high); font: inherit; caret-color: var(--b_inv); }
 
-/* The browser build: nox and lux only, with MIDI ports where vox was. */
-.web #knobs .line:first-child, .web #strip, .web #vox-figure { display: none; }
+/* The browser build: nox and lux only. A bar, the grid, and windows over it. */
+.web #app { grid-template: "bar" 22px "nox" minmax(0, 1fr) "foot" 34px / minmax(0, 1fr); gap: 10px; }
+.web aside, .web #knobs, .web #strip { display: none; }
+#bar { grid-area: bar; display: flex; align-items: center; gap: 28px; white-space: nowrap; min-width: 0; }
+#bar .group-bar { display: flex; align-items: center; gap: 14px; }
+#bar .tabs { margin-left: auto; }
+#bar a { color: var(--f_med); cursor: pointer; }
+#bar a:hover { color: var(--f_high); }
+#bar a.on { color: var(--b_med); }
+#bar a.warn { color: var(--b_inv); }
+#bar a.play { color: var(--f_high); width: 5ch; }
+
+.window { position: fixed; display: none; background: var(--background); border: 1px solid var(--b_low); box-shadow: 0 8px 30px rgba(0,0,0,.8); max-height: calc(100vh - 20px); overflow: auto; }
+.window.open { display: block; }
+.window header { display: flex; justify-content: space-between; padding: 4px 10px; color: var(--f_low); border-bottom: 1px solid var(--b_low); cursor: move; position: sticky; top: 0; background: var(--background); }
+.window header a { cursor: pointer; color: var(--f_med); }
+.window header a:hover { color: var(--b_inv); }
+.window .body { padding: 10px; display: flex; flex-direction: column; gap: 10px; }
+.window h3 { font: inherit; color: var(--f_low); margin-bottom: 2px; }
+.window .stack { display: flex; flex-direction: column; gap: 2px; }
+.window .columns { display: flex; gap: 18px; flex-wrap: wrap; }
+.window .columns .slider { grid-template-columns: 36px 56px 40px; }
+.window .faders { display: flex; gap: 2px; }
+.window figure canvas { margin-top: 4px; }
+.window .note { color: var(--f_low); }
+.window .links { display: flex; gap: 14px; }
+.window .links a { color: var(--f_med); cursor: pointer; }
+.window .links a:hover { color: var(--b_med); }
+
+.colours { display: flex; flex-direction: column; gap: 10px; }
+.colours .hues { margin-left: -6px; }
+.ranges { display: flex; flex-direction: column; gap: 3px; }
+.range-row { display: grid; grid-template-columns: 22px 1fr 48px 110px; align-items: center; gap: 8px; height: 20px; }
+.range-row .name { color: var(--f_high); }
+.range-row .from { color: var(--f_low); text-align: right; }
+.range-row input[type=color] { width: 20px; height: 16px; border: 0; padding: 0; background: none; cursor: pointer; }
+.range-row input[type=color]::-webkit-color-swatch-wrapper { padding: 0; }
+.range-row input[type=color]::-webkit-color-swatch { border: 0; }
+.window select { background: var(--background); color: var(--f_high); border: 0; border-bottom: 1px solid var(--b_low); font: inherit; outline: 0; cursor: pointer; }
+.window select:focus { border-bottom-color: var(--b_med); }
+.keyboard canvas { cursor: pointer; }
+.keys { display: grid; grid-template-columns: max-content 1fr; gap: 3px 14px; }
+.keys dt { color: var(--f_high); }
+
 #midi label { display: flex; justify-content: space-between; align-items: center; height: 20px; }
 #midi label span { color: var(--f_low); }
-#midi select { width: 150px; background: var(--background); color: var(--f_high); border: 0; border-bottom: 1px solid var(--b_low); font: inherit; outline: 0; cursor: pointer; }
-#midi select:focus { border-bottom-color: var(--b_med); }
+#midi select { width: 150px; }
 #midi p { color: var(--b_inv); margin-top: 4px; }

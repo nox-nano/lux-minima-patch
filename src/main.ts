@@ -5,7 +5,7 @@ import { LuxView } from './lux'
 import { NoxView } from './nox'
 import { Panel, Picture, Strip, VoiceList } from './vox'
 import { midi } from './web/api'
-import { webLayout } from './web/layout'
+import { type WebUi, webLayout } from './web/layout'
 
 const $ = <T extends HTMLElement>(s: string) => document.querySelector(s) as T
 const GLYPHS = /^[.#?:@1-9a-zA-Z]$/
@@ -24,7 +24,7 @@ async function main() {
   const voices = new VoiceList($<HTMLCanvasElement>('#voices'))
   const picture = new Picture($<HTMLCanvasElement>('#picture'))
   const web = import.meta.env.MODE === 'web'
-  if (web) webLayout(knobs, midi)
+  const ui: WebUi | undefined = web ? webLayout(knobs, midi, defs, (s) => { hintText = s }, () => nox.repaint()) : undefined
 
   let frame: Frame | undefined
   let pending: Int16Array[] = []
@@ -32,7 +32,7 @@ async function main() {
   let hover: [number, number] | undefined
   let hadMedia = false
   let message = web
-    ? 'type 0-8 to draw, or drop a picture. space plays. pick midi ports on the right. tab for commands.'
+    ? 'type 0-8 to draw, or drop a picture. space plays. colours, range and midi are in the bar above.'
     : 'type 0-8 to draw, or drop a picture. esc gives the arrows to the knobs. tab for commands.'
 
   await api.subscribe(defs.length, (f) => {
@@ -81,6 +81,7 @@ async function main() {
     hadMedia = f.media
     if (count % 3 === 0) {
       knobs.sync(f)
+      ui?.sync(f, hover, now)
       strip.draw(f, index)
       voices.draw(f)
       nox.drawHits(f)
@@ -150,6 +151,7 @@ async function main() {
       else if (k === 'panic') api.panic()
       else if (k === 'midi') say(web ? 'choose ports on the right: nox out and lux out go to Ableton through an IAC bus, lux in plays lux from it' : 'ports: lux-minima nox out, lux in, lux out, vox in. >lux and >vox are the cables inside')
       else if (k === 'size') { const [w, h] = v.split('x').map(Number); api.resize(w, h) }
+      else if (ui?.open(k === 'colors' ? 'colours' : k)) continue
       else say(`unknown: ${part}`)
     }
   }
@@ -163,6 +165,8 @@ async function main() {
   // them to the knobs. With a source, they always belong to the knobs.
   window.addEventListener('keydown', (e) => {
     if (!frame) return
+    // Menus and colour pickers in the windows keep their own keys.
+    if (e.target instanceof HTMLSelectElement || e.target instanceof HTMLInputElement) return
     const f = frame
     const ctrl = e.ctrlKey || e.metaKey
     const dirs: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }
@@ -196,7 +200,7 @@ async function main() {
     }
     if (e.key === 'Tab') { e.preventDefault(); openPrompt() }
     else if (e.key === ' ') { e.preventDefault(); api.play(!f.playing) }
-    else if (e.key === 'Escape') { if (!f.media) { nox.cursor = !nox.cursor; nox.sw = nox.sh = 0; say(nox.cursor ? 'arrows move the cursor' : 'arrows turn knobs') } }
+    else if (e.key === 'Escape') { if (ui?.closeTop()) return; if (!f.media) { nox.cursor = !nox.cursor; nox.sw = nox.sh = 0; say(nox.cursor ? 'arrows move the cursor' : 'arrows turn knobs') } }
     else if (e.key === '>') api.setParam(index.bpm, val('bpm') + 1)
     else if (e.key === '<') api.setParam(index.bpm, val('bpm') - 1)
     else if ((f.media || !nox.cursor) && /^[0-8]$/.test(e.key)) knobs.setChannel(Number(e.key))

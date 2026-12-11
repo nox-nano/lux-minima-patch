@@ -362,7 +362,8 @@ pub unsafe extern "C" fn engine_picture(ptr: *const u8, len: usize, w: usize, h:
     with_world(|world| {
         world.cells.resize(w * h, 0);
         let mut mean = vec![0u8; w * h * 3];
-        media::analyse(&rgb, w, h, SUB, &mut world.cells, &mut mean);
+        let hues = media::Hues::from_params(&world.engine.params);
+        media::analyse(&rgb, w, h, SUB, &hues, &mut world.cells, &mut mean);
         if world.last.len() != w * h {
             world.last = vec![0; w * h];
         }

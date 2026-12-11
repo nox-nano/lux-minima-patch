@@ -25,6 +25,14 @@ bun run build:web                   # static files in dist-web/
 
 On a Mac, enable the IAC Driver in Audio MIDI Setup, choose its bus as nox out and lux out in the page, and take it as a MIDI input on a track in Ableton. Choosing a bus as lux in lets a track play lux. A browser can't open its own ports, so these choices replace the desktop app's virtual ports. Patches are kept in the browser.
 
+The page shows only a bar and the grid. Everything else is in windows opened from the bar (or by name in the commander, such as `colours`), which float over the grid and can be dragged anywhere; esc closes the top one.
+
+- **colours**: drag the white marks to move where each colour range begins on the hue circle (`red.h`, `orange.h` … `violet.h`, in degrees), and `grey` sets how pale a pixel must be to count as grey (`grey.s`). The hues of the open picture are drawn above, `fit` moves each boundary to the quietest hue near it, and `even` gives seven equal ranges. Each range has its MIDI channel and the colour it is drawn in on the grid.
+- **range**: a keyboard of the notes the rows play (click it to set `base`), `scale`, `octs` (octaves the rows fit into before wrapping back to the base, 0 never wraps), and `vmin` and `vmax`, the velocities of the dimmest and brightest cells. Note names follow Ableton: 60 is C3.
+- **source**, **lux**, **auto**, **midi** and **?** hold the rest.
+
+The desktop app keeps the standard colour ranges, but reads `octs`, `vmin` and `vmax` from the commander and from patches.
+
 `Dockerfile` builds the web version and serves it with nginx on port 80, for Dokploy or any Docker host. Put it behind HTTPS.
 
 If the window comes up blank (seen on some NVIDIA setups), start it with `WEBKIT_DISABLE_DMABUF_RENDERER=1 bun tauri dev`. It works, but costs more CPU.

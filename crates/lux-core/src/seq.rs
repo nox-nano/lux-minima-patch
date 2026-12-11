@@ -127,7 +127,12 @@ impl Sequencer {
 
     fn note_for(&self, y: usize, h: usize, p: &Values) -> u8 {
         let row = h.saturating_sub(1 + y);
-        (p[P::Base as usize] as i32 + row_offset(row, p[P::Scale as usize] as usize)).clamp(0, 127) as u8
+        let mut offset = row_offset(row, p[P::Scale as usize] as usize);
+        let octs = p[P::Octs as usize] as i32;
+        if octs > 0 {
+            offset %= 12 * octs;
+        }
+        (p[P::Base as usize] as i32 + offset).clamp(0, 127) as u8
     }
 
     fn place(&mut self, ch: u8, x: usize, y: usize, nox: &Nox) {
@@ -147,7 +152,8 @@ impl Sequencer {
             self.send(midi::note_off(ch, note));
         }
         self.place(ch, x, y, nox);
-        self.send(midi::note_on(ch, note, ((pick.level * 127.0).round() as u8).clamp(1, 127)));
+        let (lo, hi) = (p[P::VMin as usize] as f32, p[P::VMax as usize] as f32);
+        self.send(midi::note_on(ch, note, (lo + (hi - lo) * pick.level).round().clamp(1.0, 127.0) as u8));
         if self.gates.len() < MAX_GATES {
             self.gates.push(Gate { ch, note, left: p[P::Gate as usize] as u32 });
         } else {

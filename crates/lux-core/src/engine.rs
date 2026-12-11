@@ -431,6 +431,20 @@ mod tests {
     }
 
     #[test]
+    fn the_range_wraps_the_rows_and_scales_velocity() {
+        let mut e = Engine::new(48_000.0, map());
+        // Pentatonic, one octave: the sixth row up (14 semitones) folds to 2.
+        e.apply(Command::Param(P::Octs as u8, 1.0));
+        e.apply(Command::Param(P::VMin as u8, 40.0));
+        e.apply(Command::Param(P::VMax as u8, 60.0));
+        e.apply(Command::Set(1, 17, b'5'));
+        let mut buf = vec![0f32; 48_000 * 2];
+        e.render(&mut buf);
+        let on = notes(&sent(&mut e), Out::Nox, 0x90);
+        assert_eq!(on, vec![[0x95, 38, 60]]);
+    }
+
+    #[test]
     fn lux_turns_a_note_into_an_exact_chord() {
         let mut e = Engine::new(48_000.0, map());
         e.apply(Command::Midi(In::Lux, [0x90, 60, 100]));

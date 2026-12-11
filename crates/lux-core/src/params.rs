@@ -74,6 +74,19 @@ params! {
     Blue   "blue"   "map" 0.0 8.0 5.0 1.0 false "the instrument blue plays, 8 for the drums";
     Violet "violet" "map" 0.0 8.0 6.0 1.0 false "the instrument violet plays, 8 for the drums";
     Grey   "grey"   "map" 0.0 8.0 7.0 1.0 false "the instrument grey and white play, 8 for the drums";
+
+    HOrange "orange.h" "hue" 0.0 360.0 15.0  1.0 false "hue, in degrees, where the orange range begins";
+    HYellow "yellow.h" "hue" 0.0 360.0 45.0  1.0 false "hue, in degrees, where the yellow range begins";
+    HGreen  "green.h"  "hue" 0.0 360.0 75.0  1.0 false "hue, in degrees, where the green range begins";
+    HCyan   "cyan.h"   "hue" 0.0 360.0 165.0 1.0 false "hue, in degrees, where the cyan range begins";
+    HBlue   "blue.h"   "hue" 0.0 360.0 200.0 1.0 false "hue, in degrees, where the blue range begins";
+    HViolet "violet.h" "hue" 0.0 360.0 260.0 1.0 false "hue, in degrees, where the violet range begins";
+    HRed    "red.h"    "hue" 0.0 360.0 345.0 1.0 false "hue, in degrees, where the red range begins. It runs round to orange";
+    GreySat "grey.s"   "hue" 0.0 1.0   0.2   0.0 false "saturation below which a pixel counts as grey";
+
+    Octs "octs" "range" 0.0  8.0   0.0   1.0  false "octaves the rows fit into before they wrap round to the base. 0 never wraps";
+    VMin "vmin" "range" 0.0  127.0 0.0   1.0  false "velocity of the dimmest cell that plays";
+    VMax "vmax" "range" 0.0  127.0 127.0 1.0  false "velocity of the brightest cell";
 }
 
 /// Fixed knobs, before the per-channel ones.

@@ -59,6 +59,9 @@ export class NoxView {
     this.shown.fill(-1)
   }
 
+  /** Draw every cell again, as after the colours change. */
+  repaint() { this.sprites.clear(); this.shown.fill(-1) }
+
   cellAt(px: number, py: number): [number, number] {
     const r = this.canvas.getBoundingClientRect()
     return [Math.floor((px - r.left) / this.size), Math.floor((py - r.top) / this.size)]

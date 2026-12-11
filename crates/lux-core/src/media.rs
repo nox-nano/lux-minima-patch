@@ -2,6 +2,8 @@
 //! pixels: their brightness gives its activation, and the colour range holding
 //! the most colour gives its channel.
 
+use crate::params::{Values, P};
+
 pub const CHANNELS: usize = 8;
 pub const GREY: u8 = 7;
 
@@ -21,29 +23,57 @@ pub fn channel(b: u8) -> u8 {
     b >> 5
 }
 
-/// The colour range of a saturated pixel: red, orange, yellow, green, cyan, blue, violet.
-fn hue_range(r: f32, g: f32, b: f32, max: f32, min: f32) -> u8 {
+/// Where each colour range begins on the hue circle, and how grey is grey.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Hues {
+    /// Degrees where red, orange, yellow, green, cyan, blue and violet begin.
+    /// Each range runs on to the next start round the circle, in any order.
+    pub start: [f32; 7],
+    /// Saturation below which a pixel is grey.
+    pub grey: f32,
+}
+
+impl Default for Hues {
+    fn default() -> Self {
+        Self { start: [345.0, 15.0, 45.0, 75.0, 165.0, 200.0, 260.0], grey: 0.2 }
+    }
+}
+
+impl Hues {
+    pub fn from_params(p: &Values) -> Self {
+        let order = [P::HRed, P::HOrange, P::HYellow, P::HGreen, P::HCyan, P::HBlue, P::HViolet];
+        Self { start: order.map(|i| p[i as usize] as f32), grey: p[P::GreySat as usize] as f32 }
+    }
+
+    /// The range holding hue `h`: the one that began most recently going round.
+    pub fn range(&self, h: f32) -> u8 {
+        let mut best = 0u8;
+        let mut gap = f32::MAX;
+        for (c, &s) in self.start.iter().enumerate() {
+            let d = (h - s).rem_euclid(360.0);
+            if d < gap {
+                gap = d;
+                best = c as u8;
+            }
+        }
+        best
+    }
+}
+
+/// Hue in degrees of a pixel that has some colour.
+fn hue(r: f32, g: f32, b: f32, max: f32, min: f32) -> f32 {
     let d = max - min;
-    let h = if max == r {
+    if max == r {
         60.0 * (((g - b) / d).rem_euclid(6.0))
     } else if max == g {
         60.0 * ((b - r) / d + 2.0)
     } else {
         60.0 * ((r - g) / d + 4.0)
-    };
-    match h {
-        h if !(15.0..345.0).contains(&h) => 0,
-        h if h < 45.0 => 1,
-        h if h < 75.0 => 2,
-        h if h < 165.0 => 3,
-        h if h < 200.0 => 4,
-        h if h < 260.0 => 5,
-        _ => 6,
     }
 }
 
 /// `rgb` is `w*sub` by `h*sub` packed RGB. Fills `cells` (w*h) and `mean` (w*h*3).
-pub fn analyse(rgb: &[u8], w: usize, h: usize, sub: usize, cells: &mut [u8], mean: &mut [u8]) {
+pub fn analyse(rgb: &[u8], w: usize, h: usize, sub: usize, hues: &Hues, cells: &mut [u8], mean: &mut [u8]) {
     let stride = w * sub * 3;
     for y in 0..h {
         for x in 0..w {
@@ -62,10 +92,10 @@ pub fn analyse(rgb: &[u8], w: usize, h: usize, sub: usize, cells: &mut [u8], mea
                     let min = r.min(g).min(b);
                     sum += max;
                     let sat = if max > 0.0 { (max - min) / max } else { 0.0 };
-                    if sat < 0.2 {
+                    if sat < hues.grey || max == min {
                         weight[GREY as usize] += max * 0.5;
                     } else {
-                        weight[hue_range(r, g, b, max, min) as usize] += max * sat;
+                        weight[hues.range(hue(r, g, b, max, min)) as usize] += max * sat;
                     }
                 }
             }
@@ -87,7 +117,7 @@ mod tests {
     fn one(rgb: [u8; 3]) -> u8 {
         let px: Vec<u8> = rgb.iter().cycle().take(16 * 3).cloned().collect();
         let (mut c, mut m) = ([0u8; 1], [0u8; 3]);
-        analyse(&px, 1, 1, 4, &mut c, &mut m);
+        analyse(&px, 1, 1, 4, &Hues::default(), &mut c, &mut m);
         c[0]
     }
 
@@ -101,6 +131,23 @@ mod tests {
         assert_eq!(channel(one([0, 0, 255])), 5);
         assert_eq!(channel(one([180, 0, 255])), 6);
         assert_eq!(channel(one([200, 200, 200])), GREY);
+    }
+
+    #[test]
+    fn the_ranges_can_move() {
+        // Pure yellow sits at 60 degrees: move green's start below it.
+        let mut hues = Hues::default();
+        hues.start[3] = 55.0;
+        let px: Vec<u8> = [240u8, 240, 0].iter().cycle().take(16 * 3).cloned().collect();
+        let (mut c, mut m) = ([0u8; 1], [0u8; 3]);
+        analyse(&px, 1, 1, 4, &hues, &mut c, &mut m);
+        assert_eq!(channel(c[0]), 3);
+        // Grey takes a pale colour once the bar is raised.
+        hues.grey = 0.6;
+        let px: Vec<u8> = [255u8, 150, 150].iter().cycle().take(16 * 3).cloned().collect();
+        analyse(&px, 1, 1, 4, &hues, &mut c, &mut m);
+        assert_eq!(channel(c[0]), GREY);
+        assert_eq!(Hues::from_params(&crate::params::defaults()), Hues::default());
     }
 
     #[test]
@@ -118,7 +165,7 @@ mod tests {
             px.extend_from_slice(if i % 4 == 0 { &[255, 0, 0] } else { &[0, 0, 255] });
         }
         let (mut c, mut m) = ([0u8; 1], [0u8; 3]);
-        analyse(&px, 1, 1, 4, &mut c, &mut m);
+        analyse(&px, 1, 1, 4, &Hues::default(), &mut c, &mut m);
         assert_eq!(channel(c[0]), 5);
     }
 }

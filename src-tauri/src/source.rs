@@ -160,7 +160,8 @@ impl Source {
                 if generation.load(Ordering::SeqCst) != id {
                     return;
                 }
-                media::analyse(&rgb, w, h, SUB, &mut cells, &mut mean);
+                // The desktop keeps the standard colour ranges; the browser can move them.
+                media::analyse(&rgb, w, h, SUB, &media::Hues::default(), &mut cells, &mut mean);
                 if !started {
                     queue.send(Command::Source(true));
                     let _ = first_tx.send(Ok(()));
